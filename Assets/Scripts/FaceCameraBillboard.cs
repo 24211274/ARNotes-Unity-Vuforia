@@ -1,0 +1,21 @@
+using UnityEngine;
+
+public class FaceCameraBillboard : MonoBehaviour
+{
+    private Camera mainCam;
+
+    private void Start()
+    {
+        mainCam = Camera.main;
+    }
+
+    private void LateUpdate()
+    {
+        if (mainCam == null) return;
+
+        transform.LookAt(
+            transform.position + mainCam.transform.rotation * Vector3.forward,
+            mainCam.transform.rotation * Vector3.up
+        );
+    }
+}
