@@ -17,6 +17,9 @@ public class NoteLoadManager : MonoBehaviour
         {
             LoadSavedNotes();
         }
+
+        Debug.Log("path:" + Application.persistentDataPath);
+
     }
 
     public void LoadSavedNotes()
