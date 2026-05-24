@@ -1,7 +1,9 @@
 using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
-
+using System.Threading.Tasks;
+using System.Collections;
+using UnityEngine.Networking;
 public class VoiceNoteRecorder : MonoBehaviour
 {
     [Header("Audio")]
@@ -31,7 +33,44 @@ public class VoiceNoteRecorder : MonoBehaviour
 
         noteInteraction = GetComponent<NoteInteraction>();
     }
+    private IEnumerator LoadAndPlayVoiceFromUrl(string url)
+    {
+        if (string.IsNullOrEmpty(url))
+        {
+            Debug.LogWarning("Voice cloud URL is empty.");
+            yield break;
+        }
 
+        using (UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.WAV))
+        {
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning("Failed to download voice note: " + request.error);
+
+                if (FeedbackManager.Instance != null)
+                {
+                    FeedbackManager.Instance.PlayError("Failed to load voice note");
+                }
+
+                yield break;
+            }
+
+            AudioClip clip = DownloadHandlerAudioClip.GetContent(request);
+
+            if (audioSource != null && clip != null)
+            {
+                audioSource.clip = clip;
+                audioSource.Play();
+
+                if (FeedbackManager.Instance != null)
+                {
+                    FeedbackManager.Instance.ShowStatus("Playing cloud voice note");
+                }
+            }
+        }
+    }
     public void ToggleRecording()
     {
         if (isRecording)
@@ -100,7 +139,7 @@ public class VoiceNoteRecorder : MonoBehaviour
         Debug.Log("Voice note recording stopped, saved as WAV, and attached to note.");
     }
 
-    private void SaveRecordedClipAsWav()
+    private async void SaveRecordedClipAsWav()
     {
         if (recordedClip == null)
         {
@@ -120,14 +159,21 @@ public class VoiceNoteRecorder : MonoBehaviour
         savedVoicePath = Path.Combine(folderPath, fileName);
 
         WavUtility.SaveAudioClipToWav(recordedClip, savedVoicePath);
-
+        string cloudUrl = await CloudVoiceStorage.UploadVoiceNote(savedVoicePath, noteId);
         if (noteInteraction != null)
         {
             noteInteraction.voiceFilePath = savedVoicePath;
+            noteInteraction.voiceDownloadUrl = cloudUrl;
             noteInteraction.SaveNote();
         }
 
-        Debug.Log("Voice note file path: " + savedVoicePath);
+        if (FeedbackManager.Instance != null)
+        {
+            FeedbackManager.Instance.PlaySuccess("Voice note saved to cloud");
+        }
+
+        Debug.Log("Voice note local path: " + savedVoicePath);
+        Debug.Log("Voice note cloud URL: " + cloudUrl);
     }
 
     public void PlayVoiceNote()
@@ -166,10 +212,22 @@ public class VoiceNoteRecorder : MonoBehaviour
 
             return;
         }
-
+        if (noteInteraction != null && !string.IsNullOrEmpty(noteInteraction.voiceDownloadUrl))
+        {
+            StartCoroutine(LoadAndPlayVoiceFromUrl(noteInteraction.voiceDownloadUrl));
+            return;
+        }
         Debug.LogWarning("No voice note recorded or loaded yet.");
     }
+    public void LoadCloudVoiceNoteUrl(string url)
+    {
+        if (noteInteraction != null)
+        {
+            noteInteraction.voiceDownloadUrl = url;
+        }
 
+        Debug.Log("Cloud voice note URL loaded: " + url);
+    }
     public void LoadVoiceNote(string filePath)
     {
         savedVoicePath = filePath;

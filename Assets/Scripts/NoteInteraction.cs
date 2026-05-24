@@ -19,7 +19,11 @@ public class NoteInteraction : MonoBehaviour
     public Material yellowMaterial;
     public Material blueMaterial;
     public Material pinkMaterial;
-
+    [Header("Calendar")]
+    public string dueDate;
+    public string dueTime;
+    public bool showInDailyCalendar = false;
+    public string voiceDownloadUrl;
     private int colorIndex = 0;
 
     private void Awake()
@@ -83,23 +87,34 @@ public class NoteInteraction : MonoBehaviour
                 noteRenderer.material.color = loadedColor;
             }
         }
-
-        transform.localPosition = data.position;
-        transform.localRotation = Quaternion.Euler(data.rotation);
-        transform.localScale = data.scale;
+        dueDate = data.dueDate;
+        dueTime = data.dueTime;
+        voiceDownloadUrl = data.voiceDownloadUrl;
+        showInDailyCalendar = data.showInDailyCalendar;
+        //transform.localPosition = data.position;
+        //transform.localRotation = Quaternion.Euler(data.rotation);
+        //transform.localScale = data.scale;
 
         VoiceNoteRecorder recorder = GetComponent<VoiceNoteRecorder>();
 
-        if (recorder != null && !string.IsNullOrEmpty(voiceFilePath))
+        if (recorder != null)
         {
-            recorder.LoadVoiceNote(voiceFilePath);
+            if (!string.IsNullOrEmpty(voiceFilePath))
+            {
+                recorder.LoadVoiceNote(voiceFilePath);
+            }
+
+            if (!string.IsNullOrEmpty(voiceDownloadUrl))
+            {
+                recorder.LoadCloudVoiceNoteUrl(voiceDownloadUrl);
+            }
         }
     }
-    public void DeleteNote()
+    public async void DeleteNote()
     {
         Debug.Log("Delete button clicked");
 
-        LocalNoteDatabase.DeleteNote(noteId);
+        await CloudNoteDatabase.DeleteNote(noteId);
         if (FeedbackManager.Instance != null)
         {
             FeedbackManager.Instance.PlaySuccess("Note deleted");
@@ -109,7 +124,13 @@ public class NoteInteraction : MonoBehaviour
 
     public void ChangeColor()
     {
-        Debug.Log("Color button clicked");
+        Debug.Log("ChangeColor() executed");
+
+        if (noteRenderer == null)
+        {
+            Debug.LogWarning("Cannot change color: noteRenderer is not assigned.");
+            return;
+        }
 
         colorIndex++;
 
@@ -118,72 +139,94 @@ public class NoteInteraction : MonoBehaviour
             colorIndex = 0;
         }
 
-        if (colorIndex == 0)
+        if (colorIndex == 0 && yellowMaterial != null)
         {
             noteRenderer.material = yellowMaterial;
+            Debug.Log("Changed note color to Yellow");
         }
-        else if (colorIndex == 1)
+        else if (colorIndex == 1 && blueMaterial != null)
         {
             noteRenderer.material = blueMaterial;
+            Debug.Log("Changed note color to Blue");
         }
-        else if (colorIndex == 2)
+        else if (colorIndex == 2 && pinkMaterial != null)
         {
             noteRenderer.material = pinkMaterial;
+            Debug.Log("Changed note color to Pink");
         }
+        else
+        {
+            Debug.LogWarning("Color material is missing.");
+        }
+
         if (FeedbackManager.Instance != null)
         {
             FeedbackManager.Instance.ShowStatus("Color changed");
         }
     }
 
-    public void SaveNote()
+    public async void SaveNote()
     {
-        Debug.Log("Save button clicked");
-
-        SavedNoteData data = new SavedNoteData();
-
-        data.noteId = noteId;
-        data.title = titleText.text;
-
-        if (taskListManager != null)
+        try
         {
-            data.tasks = taskListManager.GetTasksText();
+            Debug.Log("Save button clicked");
+
+            SavedNoteData data = new SavedNoteData();
+
+            data.noteId = noteId;
+            data.title = titleText.text;
+
+            if (taskListManager != null)
+            {
+                data.tasks = taskListManager.GetTasksText();
+            }
+            else if (taskText != null)
+            {
+                data.tasks = taskText.text;
+            }
+
+            data.voiceFilePath = voiceFilePath;
+            data.voiceDownloadUrl = voiceDownloadUrl;
+            data.locationLabel = locationLabel;
+
+            data.dueDate = dueDate;
+            data.dueTime = dueTime;
+            data.showInDailyCalendar = showInDailyCalendar;
+
+            if (noteRenderer != null)
+            {
+                Color currentColor = noteRenderer.material.color;
+                data.colorHex = "#" + ColorUtility.ToHtmlStringRGBA(currentColor);
+            }
+
+            data.position = transform.localPosition;
+            data.rotation = transform.localRotation.eulerAngles;
+            data.scale = transform.localScale;
+
+            data.lastModifiedDate = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+            if (string.IsNullOrEmpty(data.createdDate))
+            {
+                data.createdDate = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            }
+
+            await CloudNoteDatabase.SaveOrUpdateNote(data);
+
+            if (FeedbackManager.Instance != null)
+            {
+                FeedbackManager.Instance.PlaySuccess("Note saved to cloud");
+            }
+
+            Debug.Log("Note saved to cloud: " + data.title);
         }
-        else if (taskText != null)
+        catch (System.Exception e)
         {
-            data.tasks = taskText.text;
-        }
+            Debug.LogError("SaveNote failed: " + e.Message);
 
-        data.voiceFilePath = voiceFilePath;
-        data.locationLabel = locationLabel;
-
-        Color currentColor = noteRenderer.material.color;
-        data.colorHex = "#" + ColorUtility.ToHtmlStringRGBA(currentColor);
-
-        data.position = transform.localPosition;
-        data.rotation = transform.localRotation.eulerAngles;
-        data.scale = transform.localScale;
-
-        SavedNoteData existingNote = LocalNoteDatabase.GetNoteById(noteId);
-
-        if (existingNote != null && !string.IsNullOrEmpty(existingNote.createdDate))
-        {
-            data.createdDate = existingNote.createdDate;
-        }
-        else
-        {
-            data.createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        }
-
-        data.lastModifiedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-
-        LocalNoteDatabase.SaveOrUpdateNote(data);
-
-        Debug.Log("Saved note title: " + data.title);
-        Debug.Log("Saved note location: " + data.locationLabel);
-        if (FeedbackManager.Instance != null)
-        {
-            FeedbackManager.Instance.PlaySuccess("Note saved successfully");
+            if (FeedbackManager.Instance != null)
+            {
+                FeedbackManager.Instance.PlayError("Save failed");
+            }
         }
     }
 }

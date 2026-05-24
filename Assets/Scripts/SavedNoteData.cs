@@ -9,10 +9,14 @@ public class SavedNoteData
     public string title;
     public string tasks;
     public string colorHex;
-
     public string voiceFilePath;
+    public string voiceDownloadUrl;
 
     public string locationLabel;
+
+    public string dueDate;
+    public string dueTime;
+    public bool showInDailyCalendar;
 
     public string createdDate;
     public string lastModifiedDate;

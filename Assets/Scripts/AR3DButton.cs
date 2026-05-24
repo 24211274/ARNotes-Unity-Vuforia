@@ -21,15 +21,21 @@ public class AR3DButton : MonoBehaviour
     private Vector3 originalScale;
     private Renderer buttonRenderer;
     private Color originalColor;
+    
+    private bool canChangeMaterialColor = false;
 
     private void Awake()
     {
         originalScale = transform.localScale;
-        buttonRenderer = GetComponent<Renderer>();
 
-        if (buttonRenderer != null)
+        if (buttonRenderer != null && buttonRenderer.material != null && buttonRenderer.material.HasProperty("_Color"))
         {
             originalColor = buttonRenderer.material.color;
+            canChangeMaterialColor = true;
+        }
+        else
+        {
+            canChangeMaterialColor = false;
         }
     }
 
@@ -101,28 +107,38 @@ public class AR3DButton : MonoBehaviour
         }
     }
 
+    //public void SetFocus(bool isFocused)
+    //{
+    //    if (isFocused)
+    //    {
+    //        transform.localScale = originalScale * 1.15f;
+
+    //        if (canChangeMaterialColor && buttonRenderer != null)
+    //        {
+    //            buttonRenderer.material.color = focusColor;
+    //        }
+    //    }
+    //    else
+    //    {
+    //        transform.localScale = originalScale;
+
+    //        if (canChangeMaterialColor && buttonRenderer != null)
+    //        {
+    //            buttonRenderer.material.color = originalColor;
+    //        }
+    //    }
+    //}
     public void SetFocus(bool isFocused)
     {
         if (isFocused)
         {
-            transform.localScale = originalScale * 1.15f;
-
-            if (buttonRenderer != null)
-            {
-                buttonRenderer.material.color = focusColor;
-            }
+            transform.localScale = originalScale * 2;
         }
         else
         {
             transform.localScale = originalScale;
-
-            if (buttonRenderer != null)
-            {
-                buttonRenderer.material.color = originalColor;
-            }
         }
     }
-
     private void PlayPressFeedback()
     {
         transform.localScale = originalScale * 1.3f;

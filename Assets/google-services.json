@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "747046743409",
+    "project_id": "arnotesproject",
+    "storage_bucket": "arnotesproject.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:747046743409:android:c240c7f1fd667bc7b25ad0",
+        "android_client_info": {
+          "package_name": "com.UnityTechnologies.com.unity.template.urpblank"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCj7UkCTwWJnQsPqgViC93PjQ3A98rbzPs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

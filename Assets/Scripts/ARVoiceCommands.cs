@@ -37,43 +37,80 @@ public class ARVoiceCommands : MonoBehaviour
         }
     }
 
+    private NoteInteraction GetActiveNote()
+    {
+        // If the assigned target note exists and is active, use it.
+        if (targetNote != null && targetNote.gameObject.activeInHierarchy)
+        {
+            return targetNote;
+        }
+
+        // Otherwise, find the active note currently placed in the scene.
+        NoteInteraction activeNote = FindObjectOfType<NoteInteraction>();
+
+        if (activeNote == null)
+        {
+            Debug.LogWarning("No active NoteInteraction found for voice command.");
+        }
+
+        return activeNote;
+    }
+
     private void EditCommand()
     {
-        if (targetNote != null)
+        NoteInteraction note = GetActiveNote();
+
+        if (note != null)
         {
-            targetNote.EditNote();
+            Debug.Log("Voice command executing: Edit");
+            note.EditNote();
         }
     }
 
     private void DeleteCommand()
     {
-        if (targetNote != null)
+        NoteInteraction note = GetActiveNote();
+
+        if (note != null)
         {
-            targetNote.DeleteNote();
+            Debug.Log("Voice command executing: Delete");
+            note.DeleteNote();
         }
     }
 
     private void ColorCommand()
     {
-        if (targetNote != null)
+        NoteInteraction note = GetActiveNote();
+
+        if (note != null)
         {
-            targetNote.ChangeColor();
+            Debug.Log("Voice command executing: Color");
+            note.ChangeColor();
         }
     }
 
     private void SaveCommand()
     {
-        if (targetNote != null)
+        NoteInteraction note = GetActiveNote();
+
+        if (note != null)
         {
-            targetNote.SaveNote();
+            Debug.Log("Voice command executing: Save");
+            note.SaveNote();
         }
     }
 
     private void OnDestroy()
     {
-        if (keywordRecognizer != null && keywordRecognizer.IsRunning)
+        if (keywordRecognizer != null)
         {
-            keywordRecognizer.Stop();
+            keywordRecognizer.OnPhraseRecognized -= OnPhraseRecognized;
+
+            if (keywordRecognizer.IsRunning)
+            {
+                keywordRecognizer.Stop();
+            }
+
             keywordRecognizer.Dispose();
         }
     }

@@ -19,21 +19,63 @@ public class SmartReloadManager : MonoBehaviour
     private List<SavedNoteData> filteredNotes = new List<SavedNoteData>();
     private int currentIndex = 0;
     private string currentLocationFilter = "Other";
+    //public void OpenReloadPanel()
+    //{
+    //    isReloadModeActive = true;
 
-    public void OpenReloadPanel()
+    //    if (reloadPanel != null)
+    //    {
+    //        reloadPanel.SetActive(true);
+    //    }
+
+    //    instructionText.text = "Choose a location to view saved notes";
+    //    cardTitleText.text = "No note selected";
+    //    cardDetailsText.text = "Select a location first";
+    //}
+    public async void LoadAllSavedNotesDirectly()
     {
         isReloadModeActive = true;
 
         if (reloadPanel != null)
         {
-            reloadPanel.SetActive(true);
+            reloadPanel.SetActive(false);
         }
 
-        instructionText.text = "Choose a location to view saved notes";
-        cardTitleText.text = "No note selected";
-        cardDetailsText.text = "Select a location first";
-    }
+        filteredNotes.Clear();
 
+        filteredNotes = await CloudNoteDatabase.LoadAllNotes();
+
+        currentIndex = 0;
+
+        if (filteredNotes == null || filteredNotes.Count == 0)
+        {
+            Debug.Log("No saved notes found in cloud.");
+
+            if (savedNoteCard3D != null)
+            {
+                savedNoteCard3D.ShowCard(
+                    "No saved notes",
+                    "There are no saved notes in the cloud."
+                );
+            }
+
+            if (FeedbackManager.Instance != null)
+            {
+                FeedbackManager.Instance.PlayError("No saved notes found");
+            }
+
+            return;
+        }
+
+        UpdateCard();
+
+        if (FeedbackManager.Instance != null)
+        {
+            FeedbackManager.Instance.PlaySuccess("Saved notes loaded");
+        }
+
+        Debug.Log("Direct reload mode started. Notes count: " + filteredNotes.Count);
+    }
     public void CloseReloadPanel()
     {
         isReloadModeActive = false;
@@ -74,33 +116,12 @@ public class SmartReloadManager : MonoBehaviour
         FilterByLocation("Other");
     }
 
-    private void FilterByLocation(string location)
+    private async void FilterByLocation(string location)
     {
         currentLocationFilter = location;
         filteredNotes.Clear();
 
-        SavedNoteList database = LocalNoteDatabase.LoadDatabase();
-
-        if (database == null || database.notes == null)
-        {
-            ShowNoNotes(location);
-            return;
-        }
-
-        foreach (SavedNoteData note in database.notes)
-        {
-            string noteLocation = note.locationLabel;
-
-            if (string.IsNullOrEmpty(noteLocation))
-            {
-                noteLocation = "Other";
-            }
-
-            if (noteLocation == location)
-            {
-                filteredNotes.Add(note);
-            }
-        }
+        filteredNotes = await CloudNoteDatabase.LoadNotesByLocation(location);
 
         currentIndex = 0;
 
@@ -112,6 +133,7 @@ public class SmartReloadManager : MonoBehaviour
         {
             UpdateCard();
         }
+
         if (filteredNotes.Count > 0 && reloadPanel != null)
         {
             reloadPanel.SetActive(false);
@@ -138,30 +160,37 @@ public class SmartReloadManager : MonoBehaviour
 
     private void UpdateCard()
     {
-        if (filteredNotes.Count == 0)
+        if (filteredNotes == null || filteredNotes.Count == 0)
         {
             return;
         }
-        if (reloadPanel != null)
-        {
-            reloadPanel.SetActive(false);
-        }
+
         SavedNoteData note = filteredNotes[currentIndex];
 
         int taskCount = CountTasks(note.tasks);
-        bool hasVoice = !string.IsNullOrEmpty(note.voiceFilePath);
-
-        instructionText.text = "Location: " + currentLocationFilter +
-                               "  (" + (currentIndex + 1) + "/" + filteredNotes.Count + ")";
-
-        cardTitleText.text = note.title;
+        bool hasVoice = !string.IsNullOrEmpty(note.voiceDownloadUrl) || !string.IsNullOrEmpty(note.voiceFilePath);
+        string location = string.IsNullOrEmpty(note.locationLabel) ? "Other" : note.locationLabel;
 
         string details =
-            taskCount + " tasks\n" +
+            "Location: " + location + "\n" +
+            "Tasks: " + taskCount + "\n" +
             "Voice note: " + (hasVoice ? "Yes" : "No") + "\n" +
-            "Last modified: " + note.lastModifiedDate;
+            "Card " + (currentIndex + 1) + " / " + filteredNotes.Count;
 
-        cardDetailsText.text = details;
+        if (cardTitleText != null)
+        {
+            cardTitleText.text = note.title;
+        }
+
+        if (cardDetailsText != null)
+        {
+            cardDetailsText.text = details;
+        }
+
+        if (instructionText != null)
+        {
+            instructionText.text = "Wave hand left/right to browse • Gaze to load";
+        }
 
         if (savedNoteCard3D != null)
         {
@@ -192,7 +221,7 @@ public class SmartReloadManager : MonoBehaviour
 
     public void ShowNext()
     {
-        if (filteredNotes.Count == 0)
+        if (filteredNotes == null || filteredNotes.Count == 0)
         {
             return;
         }
@@ -205,16 +234,18 @@ public class SmartReloadManager : MonoBehaviour
         }
 
         UpdateCard();
+
         if (FeedbackManager.Instance != null)
         {
             FeedbackManager.Instance.ShowStatus("Next saved note");
         }
+
         Debug.Log("Smart Reload: next note selected.");
     }
 
     public void ShowPrevious()
     {
-        if (filteredNotes.Count == 0)
+        if (filteredNotes == null || filteredNotes.Count == 0)
         {
             return;
         }
@@ -225,11 +256,14 @@ public class SmartReloadManager : MonoBehaviour
         {
             currentIndex = filteredNotes.Count - 1;
         }
+
+        UpdateCard();
+
         if (FeedbackManager.Instance != null)
         {
             FeedbackManager.Instance.ShowStatus("Previous saved note");
         }
-        UpdateCard();
+
         Debug.Log("Smart Reload: previous note selected.");
     }
     public bool IsReloadPanelOpen()
@@ -248,12 +282,12 @@ public class SmartReloadManager : MonoBehaviour
     }
     public void LoadSelectedNote()
     {
-        if (filteredNotes.Count == 0)
+        if (filteredNotes == null || filteredNotes.Count == 0)
         {
             Debug.LogWarning("No selected note to load.");
             return;
         }
-       
+
         if (notePrefab == null || notesParent == null)
         {
             Debug.LogWarning("NotePrefab or NotesParent is not assigned.");
@@ -263,20 +297,24 @@ public class SmartReloadManager : MonoBehaviour
         SavedNoteData selectedNote = filteredNotes[currentIndex];
 
         GameObject noteObject = Instantiate(notePrefab, notesParent);
+        noteObject.SetActive(true);
 
         NoteInteraction noteInteraction = noteObject.GetComponent<NoteInteraction>();
-        if (FeedbackManager.Instance != null)
-        {
-            FeedbackManager.Instance.PlaySuccess("Loaded note: " + selectedNote.title);
-        }
+
         if (noteInteraction != null)
         {
             noteInteraction.ApplyLoadedData(selectedNote);
 
-            noteObject.transform.localPosition = GetReloadSpawnPosition();
+            noteObject.transform.localPosition = new Vector3(0f, 0.02f, 0.12f);
             noteObject.transform.localRotation = Quaternion.identity;
+            noteObject.transform.localScale = Vector3.one;
 
             Debug.Log("Loaded selected note: " + selectedNote.title);
+
+            if (FeedbackManager.Instance != null)
+            {
+                FeedbackManager.Instance.PlaySuccess("Loaded note: " + selectedNote.title);
+            }
         }
 
         CloseReloadPanel();
