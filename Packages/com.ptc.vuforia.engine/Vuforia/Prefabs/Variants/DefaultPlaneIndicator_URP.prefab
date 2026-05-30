@@ -10,7 +10,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1353731089078378, guid: b9ed12c68682d5b49bfa70ee9d71602d, type: 3}
       propertyPath: m_Name
-      value: DefaultPlaneIndicator Variant
+      value: DefaultPlaneIndicator_URP
       objectReference: {fileID: 0}
     - target: {fileID: 4169582747025834, guid: b9ed12c68682d5b49bfa70ee9d71602d, type: 3}
       propertyPath: m_LocalPosition.x
@@ -53,7 +53,7 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 23827494792507640, guid: b9ed12c68682d5b49bfa70ee9d71602d, type: 3}
-      propertyPath: m_Materials.Array.data[0]
+      propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: eb3438c395f1640ffae96283d96f3836, type: 2}
     m_RemovedComponents: []
