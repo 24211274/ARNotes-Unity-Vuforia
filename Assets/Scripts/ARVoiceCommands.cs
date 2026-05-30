@@ -1,12 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Windows.Speech;
 
 public class ARVoiceCommands : MonoBehaviour
 {
     public NoteInteraction targetNote;
 
-    private KeywordRecognizer keywordRecognizer;
+    //private KeywordRecognizer keywordRecognizer;
     private Dictionary<string, System.Action> commands;
 
     private void Start()
@@ -19,23 +18,23 @@ public class ARVoiceCommands : MonoBehaviour
             { "save", SaveCommand }
         };
 
-        keywordRecognizer = new KeywordRecognizer(new List<string>(commands.Keys).ToArray());
-        keywordRecognizer.OnPhraseRecognized += OnPhraseRecognized;
-        keywordRecognizer.Start();
+       // keywordRecognizer = new KeywordRecognizer(new List<string>(commands.Keys).ToArray());
+      //  keywordRecognizer.OnPhraseRecognized += OnPhraseRecognized;
+       // keywordRecognizer.Start();
 
         Debug.Log("Voice commands started: edit, delete, color, save");
     }
 
-    private void OnPhraseRecognized(PhraseRecognizedEventArgs args)
-    {
-        string command = args.text.ToLower();
-        Debug.Log("Voice command recognized: " + command);
+  //  private void OnPhraseRecognized(PhraseRecognizedEventArgs args)
+    //{
+    //    string command = args.text.ToLower();
+    //    Debug.Log("Voice command recognized: " + command);
 
-        if (commands.ContainsKey(command))
-        {
-            commands[command].Invoke();
-        }
-    }
+    //    if (commands.ContainsKey(command))
+    //    {
+    //        commands[command].Invoke();
+    //    }
+    //}
 
     private NoteInteraction GetActiveNote()
     {
@@ -100,18 +99,18 @@ public class ARVoiceCommands : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
-    {
-        if (keywordRecognizer != null)
-        {
-            keywordRecognizer.OnPhraseRecognized -= OnPhraseRecognized;
+    //private void OnDestroy()
+    //{
+    //    if (keywordRecognizer != null)
+    //    {
+    //        keywordRecognizer.OnPhraseRecognized -= OnPhraseRecognized;
 
-            if (keywordRecognizer.IsRunning)
-            {
-                keywordRecognizer.Stop();
-            }
+    //        if (keywordRecognizer.IsRunning)
+    //        {
+    //            keywordRecognizer.Stop();
+    //        }
 
-            keywordRecognizer.Dispose();
-        }
-    }
+    //        keywordRecognizer.Dispose();
+    //    }
+    //}
 }

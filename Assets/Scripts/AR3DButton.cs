@@ -85,6 +85,7 @@ public class AR3DButton : MonoBehaviour
         else if (action == ARButtonAction.Save)
         {
             targetNote.SaveNote();
+            Destroy(transform.parent.gameObject);
 
             if (FeedbackManager.Instance != null)
             {
